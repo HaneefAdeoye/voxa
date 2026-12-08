@@ -49,6 +49,11 @@ $env:PYTHONPATH = $PROJECT_ROOT
 $port = if ($env:VOXA_PORT) { [int]$env:VOXA_PORT } else { 8000 }
 $url = "http://127.0.0.1:$port"
 
+$distIndex = Join-Path $PROJECT_ROOT "frontend" "dist" "index.html"
+if (-not (Test-Path $distIndex)) {
+    Write-Warn "Frontend build not found. Run .\install.bat once to build it."
+}
+
 Write-Host ""
 Write-Host "=== Starting Voxa ===" -ForegroundColor $CYAN
 Write-Host "Project: $PROJECT_ROOT" -ForegroundColor $GRAY

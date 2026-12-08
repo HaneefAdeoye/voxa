@@ -250,7 +250,7 @@ Write-Success "Python imports verified"
 # ============================================================================
 Write-Host ""
 Write-Host "=== Install Complete ===" -ForegroundColor $GREEN
-Write-Host "Next step: Run .\start.ps1 to launch Voxa" -ForegroundColor $CYAN
+Write-Host "Next step: Run .\start.bat (or .\start.ps1) to launch Voxa" -ForegroundColor $CYAN
 Write-Host "  Backend will start at http://127.0.0.1:8000" -ForegroundColor $GRAY
 Write-Host "  Data folder: $env:LOCALAPPDATA\Voxa" -ForegroundColor $GRAY
 Write-Host "  Model cache: $HF_HOME" -ForegroundColor $GRAY

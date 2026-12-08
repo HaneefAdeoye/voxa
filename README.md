@@ -18,7 +18,7 @@ A private, on-device voice cloning and text-to-speech studio. Clone a voice from
 - **WAV & MP3 export** — Leveled WAV (24 kHz mono, 16-bit) and 160 kbps MP3 (LAME, MPEG-2 Layer III limit).
 - **Reaction tags** — `[laugh]`, `[chuckle]`, `[cough]` are synthesized as vocal sounds, not spoken words.
 - **Consent required** — You must confirm ownership or explicit permission before a voice is saved.
-- **One-click Windows startup** — `install.ps1` sets up the environment; `start.ps1` launches the backend and opens the UI.
+- **One-click Windows startup** — `install.bat` sets up the environment; `start.bat` launches the backend and opens the UI.
 
 ## Quick Start (Windows)
 
@@ -27,12 +27,14 @@ A private, on-device voice cloning and text-to-speech studio. Clone a voice from
 git clone https://github.com/HaneefAdeoye/voxa.git
 cd voxa
 
-# One-time setup (creates .venv, installs pinned dependencies, downloads models)
-.\install.ps1
+# One-time setup (creates .venv, installs dependencies, downloads models, builds UI)
+.\install.bat
 
 # Launch Voxa (starts backend, opens http://127.0.0.1:8000 in your browser)
-.\start.ps1
+.\start.bat
 ```
+
+The `.bat` launchers call the PowerShell scripts with `-ExecutionPolicy Bypass`, so they work even when script execution is disabled. PowerShell users can run `.\install.ps1` and `.\start.ps1` directly instead.
 
 ### Requirements
 
