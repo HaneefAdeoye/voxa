@@ -11,17 +11,23 @@ import { Icon, type IconName } from "./Icons";
 
 type ToastTone = "success" | "error" | "info";
 
+export interface ToastAction {
+  label: string;
+  onClick: () => void;
+}
+
 interface ToastItem {
   id: number;
   tone: ToastTone;
   title?: string;
   message: string;
+  action?: ToastAction;
 }
 
 interface ToastApi {
-  success: (message: string, title?: string) => void;
-  error: (message: string, title?: string) => void;
-  info: (message: string, title?: string) => void;
+  success: (message: string, title?: string, action?: ToastAction) => void;
+  error: (message: string, title?: string, action?: ToastAction) => void;
+  info: (message: string, title?: string, action?: ToastAction) => void;
 }
 
 const ToastContext = createContext<ToastApi | null>(null);
@@ -41,20 +47,23 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const push = useCallback(
-    (tone: ToastTone, message: string, title?: string) => {
+    (tone: ToastTone, message: string, title?: string, action?: ToastAction) => {
       counter.current += 1;
       const id = counter.current;
-      setToasts((current) => [...current.slice(-3), { id, tone, message, title }]);
-      window.setTimeout(() => remove(id), tone === "error" ? 8000 : 5200);
+      setToasts((current) => [
+        ...current.slice(-3),
+        { id, tone, message, title, action },
+      ]);
+      window.setTimeout(() => remove(id), action ? 9000 : tone === "error" ? 8000 : 5200);
     },
     [remove],
   );
 
   const api = useMemo<ToastApi>(
     () => ({
-      success: (message, title) => push("success", message, title),
-      error: (message, title) => push("error", message, title),
-      info: (message, title) => push("info", message, title),
+      success: (message, title, action) => push("success", message, title, action),
+      error: (message, title, action) => push("error", message, title, action),
+      info: (message, title, action) => push("info", message, title, action),
     }),
     [push],
   );
@@ -72,6 +81,18 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               {toast.title ? <strong>{toast.title}</strong> : null}
               <p>{toast.message}</p>
             </div>
+            {toast.action ? (
+              <button
+                type="button"
+                className="toast-action"
+                onClick={() => {
+                  toast.action?.onClick();
+                  remove(toast.id);
+                }}
+              >
+                {toast.action.label}
+              </button>
+            ) : null}
             <button
               type="button"
               className="toast-close"

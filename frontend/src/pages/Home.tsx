@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+﻿import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api, ApiError } from "../api";
 import type { Generation, SystemInfo } from "../types";
@@ -60,7 +60,7 @@ export function Home() {
         <div className="hero-copy">
           <span className="hero-badge">
             <Icon name="shield" size={12} />
-            Private · On-device
+            Private Â· On-device
           </span>
           <h1 className="hero-title">
             Give your words
@@ -109,9 +109,9 @@ export function Home() {
             <Icon name="mic" size={12} /> 14.5s reference
           </span>
           <span className="float-tag ft-2">
-            <Icon name="cpu" size={12} /> {engineLabel.replace("Chatterbox ", "")} · 110M
+            <Icon name="cpu" size={12} /> {engineLabel.replace("Chatterbox ", "")} Â· 110M
           </span>
-          <span className="float-tag ft-3">English · 24 kHz</span>
+          <span className="float-tag ft-3">English Â· 24 kHz</span>
         </div>
       </section>
 
@@ -120,21 +120,21 @@ export function Home() {
           <div className="stat-label">
             <Icon name="waveform" size={12} /> Voices
           </div>
-          <div className="stat-value">{system ? system.counts.voices : loading ? "—" : 0}</div>
+          <div className="stat-value">{system ? system.counts.voices : loading ? "â€”" : 0}</div>
           <div className="stat-foot">saved voice references</div>
         </div>
         <div className="stat">
           <div className="stat-label">
             <Icon name="file-audio" size={12} /> Generations
           </div>
-          <div className="stat-value">{system ? system.counts.generations : loading ? "—" : 0}</div>
+          <div className="stat-value">{system ? system.counts.generations : loading ? "â€”" : 0}</div>
           <div className="stat-foot">clips rendered locally</div>
         </div>
         <div className="stat">
           <div className="stat-label">
             <Icon name="folder" size={12} /> Storage
           </div>
-          <div className="stat-value">{system ? formatBytes(system.storage.data_bytes) : "—"}</div>
+          <div className="stat-value">{system ? formatBytes(system.storage.data_bytes) : "â€”"}</div>
           <div className="stat-foot">models, voices and audio</div>
         </div>
         <div className="stat">
@@ -146,7 +146,7 @@ export function Home() {
             {model.label}
           </div>
           <div className="stat-foot">
-            {engineLabel} · {device.toUpperCase()}
+            {engineLabel} Â· {device.toUpperCase()}
           </div>
         </div>
       </div>
@@ -178,13 +178,13 @@ export function Home() {
                   <div className="recent-main">
                     <div className="recent-voice">
                       {item.voice_name}
-                      <span>· {timeAgo(item.created_at)}</span>
+                      <span>Â· {timeAgo(item.created_at)}</span>
                     </div>
                     <div className="recent-text">{truncate(item.text, 120)}</div>
                   </div>
                   <div className="recent-side">
                     {item.audio_url ? (
-                      <div style={{ width: "min(260px, 34vw)" }}>
+                      <div className="recent-player">
                         <AudioPlayer
                           src={item.audio_url}
                           values={item.waveform}
@@ -220,7 +220,7 @@ export function Home() {
             <span className="step-index">01</span>
             <h3 className="step-title">Add a reference voice</h3>
             <p className="step-copy">
-              Upload 10–20 seconds of clean speech. Voxa trims silence, checks noise, and saves the
+              Upload 10â€“20 seconds of clean speech. Voxa trims silence, checks noise, and saves the
               voice locally. Consent is required.
             </p>
           </div>
@@ -228,7 +228,7 @@ export function Home() {
             <span className="step-index">02</span>
             <h3 className="step-title">Write an English script</h3>
             <p className="step-copy">
-              Type or paste up to 5,000 characters. Long scripts are split into natural segments.
+              Type or paste up to 200,000 characters. Long scripts are split into natural segments.
               Add [laugh] or [cough] tags for reactions.
             </p>
           </div>
@@ -254,3 +254,4 @@ export function Home() {
     </div>
   );
 }
+

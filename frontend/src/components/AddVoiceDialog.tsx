@@ -24,7 +24,7 @@ function validateFile(file: File): string | null {
     return "Unsupported file. Upload a WAV, MP3, M4A, FLAC or OGG recording.";
   }
   if (file.size > MAX_BYTES) {
-    return "That file is larger than 50 MB. A 10–20 second clip is all the model needs.";
+    return "That file is larger than 50 MB. A 30–60 second clip is ideal for natural emotion.";
   }
   if (file.size === 0) {
     return "That file is empty.";
@@ -281,7 +281,7 @@ export function AddVoiceDialog({ open, onClose, onSaved }: AddVoiceDialogProps) 
                 <span className="dropzone-hint">
                   WAV, MP3, M4A, FLAC or OGG · up to 50 MB
                   <br />
-                  10–20 seconds of continuous speech is ideal
+                  30–60 seconds of continuous speech is ideal for natural emotion
                 </span>
               </div>
 
@@ -384,7 +384,7 @@ export function AddVoiceDialog({ open, onClose, onSaved }: AddVoiceDialogProps) 
           </label>
 
           <p className="hint" style={{ marginTop: 9 }}>
-            The first {formatDuration(Math.min(result.duration, 20))} of speech becomes the voice
+            The first {formatDuration(Math.min(result.duration, 60))} of speech becomes the voice
             reference. Generated audio carries an imperceptible Perth watermark.
           </p>
         </>

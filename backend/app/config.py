@@ -31,6 +31,7 @@ TEMP_DIR = DATA_DIR / "tmp"
 MODELS_DIR = Path(os.environ.get("VOXA_MODELS_DIR", DATA_DIR / "models")).resolve()
 HF_HOME = Path(os.environ.get("HF_HOME", MODELS_DIR / "hf")).resolve()
 DB_PATH = Path(os.environ.get("VOXA_DB_PATH", DATA_DIR / "voxa.db")).resolve()
+CONDITIONALS_DIR = Path(os.environ.get("VOXA_CONDITIONALS_DIR", DATA_DIR / "conditionals")).resolve()
 
 # These must be set before transformers / huggingface_hub are imported.
 os.environ.setdefault("HF_HOME", str(HF_HOME))
@@ -40,11 +41,14 @@ os.environ.setdefault("TQDM_DISABLE", "1")
 os.environ.setdefault("PYTHONIOENCODING", "utf-8")
 
 MAX_UPLOAD_BYTES = 50 * 1024 * 1024
-MAX_REFERENCE_SECONDS = 20.0
+MAX_REFERENCE_SECONDS = 60.0
 MIN_REFERENCE_SECONDS = 5.0
 HARD_MAX_REFERENCE_SECONDS = 300.0
-MAX_TEXT_CHARS = 5_000
+MAX_TEXT_CHARS = 200_000
 MAX_CHUNK_CHARS = 280
+# 200,000 characters at the 280-character chunk size is ~715 segments. Sentence
+# boundaries can shorten chunks, so allow 25% headroom before rejecting a script.
+MAX_GENERATION_CHUNKS = 900
 ALLOWED_AUDIO_EXTENSIONS = {".wav", ".mp3", ".m4a", ".flac", ".ogg"}
 DEFAULT_ENGINE = os.environ.get("VOXA_ENGINE", "nano").strip().lower()
 if DEFAULT_ENGINE not in {"nano", "turbo"}:
@@ -62,6 +66,7 @@ GENERATIONS_DIR.mkdir(parents=True, exist_ok=True)
 TEMP_DIR.mkdir(parents=True, exist_ok=True)
 MODELS_DIR.mkdir(parents=True, exist_ok=True)
 HF_HOME.mkdir(parents=True, exist_ok=True)
+CONDITIONALS_DIR.mkdir(parents=True, exist_ok=True)
 
 
 def resolve_data_relative(path_value: str) -> Path:

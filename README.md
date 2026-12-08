@@ -13,10 +13,10 @@ A private, on-device voice cloning and text-to-speech studio. Clone a voice from
 
 - **Zero-shot voice cloning** — Upload 10–20 seconds of clean speech; Voxa prepares a speaker embedding locally.
 - **Natural English speech** — Chatterbox Nano (110M) or Turbo (350M) models, MIT-licensed, running through PyTorch on your CPU.
-- **Long-text support** — Scripts up to 5,000 characters are split at sentence boundaries, rendered segment-by-segment, and joined with musical pauses.
+- **Long-text support** — Scripts up to 200,000 characters are split at sentence boundaries, rendered segment-by-segment, streamed to disk, and joined with musical pauses. The waveform/assembly step no longer holds the whole audiobook in memory.
 - **Fully local** — Models, voices, and generated audio never leave your machine. Works offline after the initial model download.
 - **WAV & MP3 export** — Leveled WAV (24 kHz mono, 16-bit) and 160 kbps MP3 (LAME, MPEG-2 Layer III limit).
-- **Reaction tags** — `[laugh]`, `[chuckle]`, `[cough]` are synthesized as vocal sounds, not spoken words.
+- **Reaction tags at the cursor** — `[laugh]`, `[chuckle]`, `[cough]` are inserted where the caret sits. **Auto-tag** scans for explicit laughter/cough cues, skips negated or already-tagged sentences, reports how many tags it added, and offers an undo.
 - **Consent required** — You must confirm ownership or explicit permission before a voice is saved.
 - **One-click Windows startup** — `install.bat` sets up the environment; `start.bat` launches the backend and opens the UI.
 
@@ -61,8 +61,8 @@ The `.bat` launchers call the PowerShell scripts with `-ExecutionPolicy Bypass`,
 ## Usage
 
 1. **Add a voice** — Go to *Voice Library* → *Add a voice*. Upload 10–20 seconds of clean, single-speaker audio (WAV, MP3, M4A, FLAC, OGG). Confirm consent. Voxa trims silence, checks noise, and saves the voice.
-2. **Write a script** — Open *The Studio*. Select a voice. Type or paste English text (up to 5,000 characters). Punctuation shapes pacing; paragraph breaks add longer pauses.
-3. **Generate** — Press *Generate speech* (or `Ctrl+Enter`). The model loads on first use (~40–70 s cold; ~45 s to condition a new voice — both cached afterwards). Subsequent generations run at ~0.2–0.28× realtime for Nano.
+2. **Write a script** — Open *The Studio*. Select a voice. Type or paste English text (up to 200,000 characters; this is roughly two hours of speech). Punctuation shapes pacing; paragraph breaks add longer pauses. Click a reaction tag to insert it at the caret, or use *Auto-tag* to add tags after lines that explicitly describe laughter or a cough.
+3. **Generate** — Press *Generate speech* (or `Ctrl+Enter`). The model warms while you write and first-use conditioning is cached to disk, so later runs skip the load and ~45 s speaker-analysis step. On the 4-core/8-thread test machine Nano measured 0.19–0.23× realtime; eight threads measured about 20% faster than four. A full 200,000-character script is still a multi-hour render on a CPU, and the studio shows the estimate before you start.
 4. **Listen & download** — Play the result in-browser. Download WAV or 160 kbps MP3. Every generation is saved to *History* automatically.
 
 ## Screenshots

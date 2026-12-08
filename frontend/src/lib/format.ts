@@ -63,9 +63,11 @@ export function estimateSpeechSeconds(words: number): number {
 }
 
 /**
- * Measured on this 4-core CPU: Nano produces ~0.27s and Turbo ~0.12s of audio
- * per second of processing. A cold run also loads the model (~60s Nano,
- * ~2min Turbo) and conditions the voice (~45s Nano, ~20s Turbo) once.
+ * Budget from measured Nano runs on the 4-core/8-thread test machine: RTF
+ * 0.19–0.23 with eight threads (benchmarks/bench_threads.json). 0.24 is used as
+ * a slightly conservative planning figure. A cold run loads the model and
+ * conditions the voice once; both are cached afterwards (the model in memory,
+ * the conditioning on disk).
  */
 export function estimateGenerationSeconds(
   words: number,
@@ -74,9 +76,9 @@ export function estimateGenerationSeconds(
   voiceCached = true,
 ): { low: number; high: number } {
   const speech = estimateSpeechSeconds(words);
-  const speed = engine === "turbo" ? 0.12 : 0.27;
+  const speed = engine === "turbo" ? 0.12 : 0.24;
   const base = speech / speed;
-  const load = modelReady ? 0 : engine === "turbo" ? 120 : 60;
+  const load = modelReady ? 0 : engine === "turbo" ? 90 : 35;
   const prepare = modelReady && voiceCached ? 0 : engine === "turbo" ? 20 : 45;
   const overhead = load + prepare;
   return { low: base * 0.9 + overhead, high: base * 1.45 + overhead + 12 };
@@ -84,7 +86,12 @@ export function estimateGenerationSeconds(
 
 export function formatEstimate(low: number, high: number): string {
   if (high < 60) return `~${Math.max(1, Math.round(low))}–${Math.round(high)} sec`;
-  return `~${Math.round(low / 60)}–${Math.round(high / 60)} min`;
+  if (high < 3600) return `~${Math.round(low / 60)}–${Math.round(high / 60)} min`;
+  const lowHours = low / 3600;
+  const highHours = high / 3600;
+  const formatHours = (hours: number) =>
+    hours < 10 ? hours.toFixed(1).replace(/\.0$/, "") : String(Math.round(hours));
+  return `~${formatHours(lowHours)}–${formatHours(highHours)} hours`;
 }
 
 export function truncate(text: string, length = 160): string {

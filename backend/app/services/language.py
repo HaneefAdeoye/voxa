@@ -226,6 +226,23 @@ def _clean_for_detection(text: str) -> str:
     return text
 
 
+def _detection_sample(text: str, limit: int = 6_000) -> str:
+    """Return a representative slice of a long script.
+
+    ``langdetect`` slows down sharply on very long strings, which made the
+    live validation loop feel sluggish after the character limit was raised.
+    Sampling the start, middle, and end keeps detection fast while still
+    catching an obviously non-English body.
+    """
+    if len(text) <= limit:
+        return text
+    head = text[: limit // 2]
+    middle_start = max(0, len(text) // 2 - limit // 6)
+    middle = text[middle_start : middle_start + limit // 3]
+    tail = text[-limit // 6 :]
+    return f"{head}\n{middle}\n{tail}"
+
+
 def _foreign_hint_count(text: str) -> tuple[str, int]:
     tokens = re.findall(r"[A-Za-zÀ-ÖØ-öø-ÿ']+", text.lower())
     counts: list[tuple[str, int]] = []
@@ -303,7 +320,7 @@ def validate_english(text: str) -> EnglishValidation:
         )
 
     cleaned = _clean_for_detection(normalized)
-    detection_text = cleaned
+    detection_text = _detection_sample(cleaned)
     language = "en"
     confidence = 0.0
     try:

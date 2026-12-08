@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+﻿import { useCallback, useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { api, ApiError } from "../api";
 import type { Voice } from "../types";
@@ -79,8 +79,8 @@ export function Voices() {
           <span className="eyebrow">Voice library</span>
           <h1 className="page-title">Your voices</h1>
           <p className="page-lede">
-            Each voice is a short reference clip plus its prepared speaker conditioning. A clean
-            10–20 second sample produces the most faithful clone.
+            Each voice is a reference clip plus its prepared speaker conditioning. A clean
+            10â€“20 second sample produces the most faithful clone.
           </p>
         </div>
         <div className="head-actions">
@@ -104,7 +104,7 @@ export function Voices() {
           </span>
           <h2 className="empty-title">No voices saved yet</h2>
           <p className="empty-copy">
-            Upload a recording of yourself — or a speaker who has given you permission — to start
+            Upload a recording of yourself â€” or a speaker who has given you permission â€” to start
             cloning. WAV, MP3, M4A, FLAC and OGG are supported.
           </p>
           <div className="empty-actions">
@@ -131,7 +131,7 @@ export function Voices() {
                       {voice.name}
                     </div>
                     <div className="voice-sub">
-                      {formatDuration(voice.duration)} sample · added {timeAgo(voice.created_at)}
+                      {formatDuration(voice.duration)} sample Â· added {timeAgo(voice.created_at)}
                     </div>
                   </div>
                   <span
@@ -211,3 +211,4 @@ export function Voices() {
     </div>
   );
 }
+

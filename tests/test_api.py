@@ -68,11 +68,27 @@ def test_unsupported_script_is_rejected(client):
 
 
 def test_text_over_limit_is_rejected(client):
-    response = client.post("/api/text/validate", json={"text": "word " * 1200})
+    # 40,001 words is just over the 200,000-character ceiling.
+    response = client.post("/api/text/validate", json={"text": "word " * 40_001})
     assert response.status_code == 200
     body = response.json()
     assert body["valid"] is False
     assert "limit" in body["reason"].lower()
+
+
+def test_long_script_is_accepted(client):
+    # Comfortably past the old 5,000-character ceiling: 120,000 characters.
+    paragraph = (
+        "The harbour lights came on one by one, and the last ferry eased into the pier. "
+        "A gull complained overhead, and the night felt briefly kind. "
+    )
+    text = (paragraph * (120_000 // len(paragraph) + 1))[:120_000].strip()
+    response = client.post("/api/text/validate", json={"text": text})
+    assert response.status_code == 200
+    body = response.json()
+    assert body["valid"] is True
+    assert body["char_count"] > 100_000
+    assert body["chunks"] > 40
 
 
 def test_upload_rejects_unknown_extension(client):

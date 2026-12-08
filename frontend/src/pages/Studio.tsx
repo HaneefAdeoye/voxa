@@ -20,8 +20,10 @@ import {
   formatEstimate,
   truncate,
 } from "../lib/format";
+import { REACTION_TAGS, autoTagScript, type ReactionTag } from "../lib/tagging";
 
-const TAGS = ["[laugh]", "[chuckle]", "[cough]"];
+const MAX_TEXT_CHARS = 200_000;
+const NEAR_LIMIT = Math.floor(MAX_TEXT_CHARS * 0.98);
 
 function sliderFill(value: number, min: number, max: number): CSSProperties {
   const percent = ((value - min) / (max - min)) * 100;
@@ -32,6 +34,7 @@ export function Studio() {
   const toast = useToast();
   const location = useLocation();
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const textareaUsedRef = useRef(false);
   const resultRef = useRef<HTMLDivElement>(null);
   const checkRef = useRef(0);
   const startedAtRef = useRef<number | null>(null);
@@ -42,6 +45,8 @@ export function Studio() {
   const [system, setSystem] = useState<SystemInfo | null>(null);
 
   const [text, setText] = useState(() => sessionStorage.getItem("voxa.draft") ?? "");
+  const textRef = useRef(text);
+  const warmRef = useRef<EngineId | null>(null);
   const [validation, setValidation] = useState<Validation | null>(null);
   const [checking, setChecking] = useState(false);
 
@@ -98,6 +103,7 @@ export function Studio() {
 
   useEffect(() => {
     sessionStorage.setItem("voxa.draft", text);
+    textRef.current = text;
   }, [text]);
 
   useEffect(() => {
@@ -123,6 +129,23 @@ export function Studio() {
     }, 380);
     return () => window.clearTimeout(timer);
   }, [text]);
+
+  useEffect(() => {
+    if (!text.trim() || !selectedId || loadingVoices || !system) return;
+    if (system.model.state !== "not_loaded") return;
+    if (warmRef.current === engine) return;
+    // Warm the model while the person writes, so pressing Generate does not
+    // sit through the cold load. One attempt per engine; the debounce avoids
+    // starting on a single keystroke and a failed load does not retry forever.
+    const timer = window.setTimeout(() => {
+      warmRef.current = engine;
+      api
+        .loadModel(engine)
+        .then((model) => setSystem((current) => (current ? { ...current, model } : current)))
+        .catch(() => undefined);
+    }, 1800);
+    return () => window.clearTimeout(timer);
+  }, [text, engine, selectedId, loadingVoices, system]);
 
   useEffect(() => {
     if (!active || (active.status !== "completed" && active.status !== "failed")) return;
@@ -200,12 +223,58 @@ export function Studio() {
   else if (!validation.valid) blocked = validation.reason;
   else if (running) blocked = "A generation is already running. Wait for it to finish.";
 
-  const addTag = (tag: string) => {
-    setText((current) => {
-      const separator = current.length === 0 || current.endsWith(" ") ? "" : " ";
-      return `${current}${separator}${tag} `;
+  const applyText = (next: string) => {
+    textRef.current = next;
+    setText(next);
+  };
+
+  const insertTag = (tag: ReactionTag) => {
+    const node = textareaRef.current;
+    const current = textRef.current;
+    const start = node && textareaUsedRef.current ? node.selectionStart : current.length;
+    const end = node && textareaUsedRef.current ? node.selectionEnd : start;
+    const before = current.slice(0, start);
+    const after = current.slice(end);
+    const lead = before.length > 0 && !/\s$/.test(before) ? " " : "";
+    const trail = after.length > 0 && !/^[\s.,!?;:]/.test(after) ? " " : "";
+    const inserted = `${lead}${tag}${trail}`;
+    applyText(before + inserted + after);
+    window.requestAnimationFrame(() => {
+      const element = textareaRef.current;
+      if (!element) return;
+      element.focus();
+      const caret = start + inserted.length;
+      element.setSelectionRange(caret, caret);
     });
-    textareaRef.current?.focus();
+  };
+
+  const autoTag = () => {
+    const before = textRef.current;
+    const result = autoTagScript(before);
+    if (result.insertions.length === 0) {
+      toast.info(
+        "No laughter or cough cues were found. Add a tag manually where the voice should react.",
+        "Nothing to auto-tag",
+      );
+      return;
+    }
+    applyText(result.text);
+    const count = result.insertions.length;
+    toast.success(
+      `${count} reaction ${count === 1 ? "tag was" : "tags were"} added after matching sentences. Review them before generating.`,
+      "Auto-tag complete",
+      {
+        label: "Undo",
+        onClick: () => {
+          if (textRef.current !== result.text) {
+            toast.info("The script changed after auto-tagging, so it was left as it is.");
+            return;
+          }
+          applyText(before);
+          toast.info("The auto-tag changes were undone.");
+        },
+      },
+    );
   };
 
   const generate = async () => {
@@ -291,8 +360,8 @@ export function Studio() {
             </span>
           </div>
           <div className="run-hint">
-            Generation runs on this CPU and continues if you switch pages. The first run also loads
-            the model, which takes about 90 seconds.
+            Generation runs on this CPU and continues if you switch pages. The model warms while
+            you write; the very first run can still take a minute to load.
           </div>
         </div>
       );
@@ -452,17 +521,22 @@ export function Studio() {
               <div className="field">
                 <label className="label" htmlFor="script">
                   Script
-                  <span className="label-note">English · 5,000 character limit</span>
+                  <span className="label-note">
+                    English · {MAX_TEXT_CHARS.toLocaleString()} character limit
+                  </span>
                 </label>
                 <textarea
                   id="script"
                   ref={textareaRef}
                   className="textarea composer-textarea"
                   value={text}
-                  maxLength={5000}
+                  maxLength={MAX_TEXT_CHARS}
                   spellCheck
                   placeholder="Write what the voice should say. Punctuation shapes the pacing: commas breathe, full stops land. Paragraph breaks add a longer pause."
-                  onChange={(event) => setText(event.currentTarget.value)}
+                  onFocus={() => {
+                    textareaUsedRef.current = true;
+                  }}
+                  onChange={(event) => applyText(event.currentTarget.value)}
                   onKeyDown={(event) => {
                     if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
                       event.preventDefault();
@@ -473,8 +547,8 @@ export function Studio() {
 
                 <div className="composer-foot">
                   <div className="composer-counts">
-                    <span className={text.length > 4900 ? "over" : ""}>
-                      {text.length.toLocaleString()}/5,000
+                    <span className={text.length > NEAR_LIMIT ? "over" : ""}>
+                      {text.length.toLocaleString()}/{MAX_TEXT_CHARS.toLocaleString()}
                     </span>
                     <span>{words} words</span>
                     <span>~{formatDuration(speechSeconds)} audio</span>
@@ -496,19 +570,28 @@ export function Studio() {
                 </div>
 
                 <div className="tag-hint">
-                  Add a reaction:
-                  {TAGS.map((tag) => (
+                  <span className="tag-hint-label">Add a reaction at the cursor:</span>
+                  {REACTION_TAGS.map((tag) => (
                     <button
                       key={tag}
                       type="button"
                       className="tag"
-                      onClick={() => addTag(tag)}
-                      title={`Insert ${tag} into the script`}
+                      onClick={() => insertTag(tag)}
+                      title={`Insert ${tag} at the cursor`}
                     >
                       {tag}
                     </button>
                   ))}
-                  <span>tags are spoken as sounds, not words</span>
+                  <button
+                    type="button"
+                    className="tag tag-auto"
+                    onClick={autoTag}
+                    title="Scan for laughter and cough cues and add a reaction after each matching sentence"
+                  >
+                    <Icon name="sparkles" size={11} />
+                    Auto-tag
+                  </button>
+                  <span className="tag-hint-note">tags are spoken as sounds, not words</span>
                 </div>
 
                 {validation && !validation.valid && !checking ? (
@@ -541,7 +624,7 @@ export function Studio() {
                   </select>
                   <p className="control-note">
                     {engine === "nano"
-                      ? "Fastest on this 4-core CPU, with strong similarity."
+                      ? "Fastest on this CPU, with strong similarity."
                       : "Richer detail, but roughly twice as slow on this machine."}
                   </p>
                 </div>

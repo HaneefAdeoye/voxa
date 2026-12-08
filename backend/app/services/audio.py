@@ -191,13 +191,13 @@ async def save_upload_limited(upload, destination_dir: Path) -> tuple[Path, str,
         target.unlink(missing_ok=True)
         raise AudioError(
             f"That recording is {info['duration']:.1f}s long. Please provide at least "
-            f"{MIN_REFERENCE_SECONDS:.0f} seconds of continuous speech (10–20 seconds is ideal)."
+            f"{MIN_REFERENCE_SECONDS:.0f} seconds of continuous speech (30–60 seconds is ideal for natural emotion)."
         )
     if info["duration"] > HARD_MAX_REFERENCE_SECONDS:
         target.unlink(missing_ok=True)
         raise AudioError(
             "That recording is longer than 5 minutes. Please upload a shorter clip "
-            "(10–20 seconds of clean speech is best)."
+            "(up to 60 seconds of clean speech is best)."
         )
     return target, original_name, total
 
@@ -397,10 +397,28 @@ def analyze_reference_wav(path: Path, source_info: dict) -> dict:
 
 
 def waveform_from_wav(path: Path, bars: int = 112) -> list[float]:
-    audio, _ = sf.read(str(path), dtype="float32", always_2d=False)
-    if audio.ndim > 1:
-        audio = audio.mean(axis=1)
-    return _resample_peaks(audio, bars)
+    try:
+        with sf.SoundFile(str(path)) as handle:
+            frames = len(handle)
+            if frames <= 0:
+                return []
+            peaks: list[float] = []
+            edges = np.linspace(0, frames, bars + 1).astype(np.int64)
+            for index in range(bars):
+                start = int(edges[index])
+                length = max(1, int(edges[index + 1]) - start)
+                handle.seek(start)
+                block = handle.read(length, dtype="float32", always_2d=True)
+                peaks.append(float(np.max(np.abs(block))) if block.size else 0.0)
+    except Exception as exc:
+        raise AudioError("The prepared audio could not be analyzed.") from exc
+
+    values = np.asarray(peaks, dtype=np.float32)
+    ceiling = float(values.max()) if values.size else 0.0
+    if ceiling <= 1e-8:
+        return [0.0] * bars
+    values = np.power(values / ceiling, 0.72)
+    return [round(float(value), 4) for value in values]
 
 
 def save_analysis(directory: Path, metrics: dict, source_info: dict, original_name: str) -> dict:
@@ -445,81 +463,102 @@ def assemble_generation(
     normalize_output: bool,
     output_path: Path,
 ) -> dict:
-    """Join generated chunks with musical pauses, then tempo-adjust and level."""
+    """Join generated chunks with musical pauses, then tempo-adjust and level.
+
+    Chunks are streamed into the joined WAV instead of concatenated in memory.
+    A long script can produce hours of audio, and holding all of it in RAM (plus
+    a second copy for the concatenation) would exhaust memory on a laptop.
+    """
     if not chunk_paths:
         raise AudioError("No speech chunks were generated.")
 
-    pieces: list[np.ndarray] = []
-    sample_rate = SAMPLE_RATE
-    for index, chunk_path in enumerate(chunk_paths):
-        audio, sr = read_waveforms(chunk_path)
-        if sr != sample_rate:
-            raise AudioError("The speech engine returned an unexpected sample rate.")
-        pieces.append(_soften_edges(audio, sample_rate))
-        if index < len(chunk_paths) - 1:
-            pause_ms = max(0, min(1200, int(pause_after_ms[index])))
-            if pause_ms:
-                pieces.append(np.zeros(int(sample_rate * pause_ms / 1000), dtype=np.float32))
-
-    joined = np.concatenate(pieces) if pieces else np.zeros(0, dtype=np.float32)
-    peak = float(np.max(np.abs(joined))) if joined.size else 0.0
-    if peak < 1e-5:
-        raise AudioError(
-            "The model returned silence. This can happen with an unclear reference clip; "
-            "try a cleaner recording or a shorter script."
-        )
-
     joined_path = output_path.with_name(f"{output_path.stem}_joined.wav")
-    sf.write(str(joined_path), joined, sample_rate, subtype="PCM_16")
+    sample_rate = SAMPLE_RATE
+    written_frames = 0
+    peak = 0.0
 
-    filters: list[str] = []
-    if abs(speed - 1.0) > 0.001:
-        filters.append(f"atempo={speed:.3f}")
-    if normalize_output:
-        filters.append("loudnorm=I=-16:TP=-1.5:LRA=11")
-    else:
-        filters.append("volume=0.89")
-    filters.append(f"aresample={sample_rate}")
-    command = [
-        ffmpeg_bin(),
-        "-hide_banner",
-        "-loglevel",
-        "error",
-        "-y",
-        "-i",
-        str(joined_path),
-        "-af",
-        ",".join(filters),
-        "-ar",
-        str(sample_rate),
-        "-ac",
-        "1",
-        "-c:a",
-        "pcm_s16le",
-        str(output_path),
-    ]
-    completed = subprocess.run(
-        command,
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        errors="replace",
-        timeout=180,
-        creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0,
-    )
-    joined_path.unlink(missing_ok=True)
-    if completed.returncode != 0 or not output_path.exists():
-        logger.error("FFmpeg post-processing failed: %s", completed.stderr)
-        raise AudioError("The generated speech could not be finalized.")
+    try:
+        with sf.SoundFile(
+            str(joined_path),
+            mode="w",
+            samplerate=sample_rate,
+            channels=1,
+            subtype="PCM_16",
+        ) as out:
+            for index, chunk_path in enumerate(chunk_paths):
+                audio, sr = read_waveforms(chunk_path)
+                if sr != sample_rate:
+                    raise AudioError("The speech engine returned an unexpected sample rate.")
+                audio = _soften_edges(audio, sample_rate)
+                if audio.size:
+                    peak = max(peak, float(np.max(np.abs(audio))))
+                out.write(audio)
+                written_frames += int(audio.size)
+                if index < len(chunk_paths) - 1:
+                    pause_ms = max(0, min(1200, int(pause_after_ms[index])))
+                    if pause_ms:
+                        silence = np.zeros(int(sample_rate * pause_ms / 1000), dtype=np.float32)
+                        out.write(silence)
+                        written_frames += int(silence.size)
 
-    final_audio, sr = read_waveforms(output_path)
-    if final_audio.size == 0:
+        if peak < 1e-5:
+            raise AudioError(
+                "The model returned silence. This can happen with an unclear reference clip; "
+                "try a cleaner recording or a shorter script."
+            )
+
+        joined_seconds = written_frames / sample_rate
+        filters: list[str] = []
+        if abs(speed - 1.0) > 0.001:
+            filters.append(f"atempo={speed:.3f}")
+        if normalize_output:
+            filters.append("loudnorm=I=-16:TP=-1.5:LRA=11")
+        else:
+            filters.append("volume=0.89")
+        filters.append(f"aresample={sample_rate}")
+        command = [
+            ffmpeg_bin(),
+            "-hide_banner",
+            "-loglevel",
+            "error",
+            "-y",
+            "-i",
+            str(joined_path),
+            "-af",
+            ",".join(filters),
+            "-ar",
+            str(sample_rate),
+            "-ac",
+            "1",
+            "-c:a",
+            "pcm_s16le",
+            str(output_path),
+        ]
+        completed = subprocess.run(
+            command,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=max(180, int(joined_seconds * 1.5) + 60),
+            creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0,
+        )
+        if completed.returncode != 0 or not output_path.exists():
+            logger.error("FFmpeg post-processing failed: %s", completed.stderr)
+            raise AudioError("The generated speech could not be finalized.")
+    finally:
+        joined_path.unlink(missing_ok=True)
+
+    try:
+        duration = float(sf.info(str(output_path)).frames) / sample_rate
+    except Exception as exc:
+        raise AudioError("The finalized audio could not be read.") from exc
+    if duration <= 0:
         raise AudioError("The finalized audio is empty.")
-    duration = float(final_audio.size / sr)
     return {
         "duration": round(duration, 2),
-        "waveform": _resample_peaks(final_audio),
-        "sample_rate": sr,
+        "waveform": waveform_from_wav(output_path),
+        "sample_rate": sample_rate,
     }
 
 
@@ -527,6 +566,10 @@ def ensure_mp3(wav_path: Path, mp3_path: Path) -> Path:
     if mp3_path.exists() and mp3_path.stat().st_size > 0:
         return mp3_path
     mp3_path.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        duration = float(sf.info(str(wav_path)).frames) / SAMPLE_RATE
+    except Exception:
+        duration = 0.0
     command = [
         ffmpeg_bin(),
         "-hide_banner",
@@ -548,7 +591,7 @@ def ensure_mp3(wav_path: Path, mp3_path: Path) -> Path:
         text=True,
         encoding="utf-8",
         errors="replace",
-        timeout=180,
+        timeout=max(180, int(duration * 0.5) + 60),
         creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0,
     )
     if completed.returncode != 0 or not mp3_path.exists():

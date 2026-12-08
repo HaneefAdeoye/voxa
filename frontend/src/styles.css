@@ -1186,6 +1186,16 @@ button {
   flex: none;
 }
 
+.recent-player {
+  width: min(260px, 34vw);
+  min-width: 0;
+}
+
+.recent-side .chip,
+.recent-side .btn-icon {
+  flex: none;
+}
+
 .privacy-strip {
   display: flex;
   align-items: center;
@@ -1216,11 +1226,12 @@ button {
   height: 44px;
   min-width: 0;
   flex: 1;
+  overflow: hidden;
 }
 
 .waveform-bar {
   flex: 1 1 0;
-  min-width: 1px;
+  min-width: 0;
   max-width: 5px;
   border-radius: 99px;
   background: rgba(255, 255, 255, 0.14);
@@ -1830,17 +1841,53 @@ button {
   flex-wrap: wrap;
 }
 
+.tag-hint-label,
+.tag-hint-note {
+  line-height: 1.4;
+}
+
+.tag-hint-note {
+  margin-left: 2px;
+}
+
 .tag {
   display: inline-flex;
   align-items: center;
-  height: 20px;
-  padding: 0 6px;
+  justify-content: center;
+  gap: 5px;
+  flex: none;
+  height: 22px;
+  padding: 0 7px;
   border: 1px solid var(--line);
   border-radius: 5px;
   background: rgba(255, 255, 255, 0.035);
   font-family: var(--mono);
   font-size: 10px;
+  line-height: 1;
   color: var(--text-soft);
+  cursor: pointer;
+  transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.tag:hover {
+  border-color: var(--line-strong);
+  background: rgba(255, 255, 255, 0.075);
+  color: var(--text);
+}
+
+.tag-auto {
+  font-family: inherit;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--accent);
+  border-color: rgba(134, 231, 187, 0.26);
+  background: rgba(134, 231, 187, 0.07);
+}
+
+.tag-auto:hover {
+  color: var(--accent-strong);
+  border-color: rgba(134, 231, 187, 0.42);
+  background: rgba(134, 231, 187, 0.12);
 }
 
 .english-badge {
@@ -2261,13 +2308,17 @@ button {
 }
 
 .download-row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
+  display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
 .download-row .btn {
-  width: 100%;
+  flex: 1 1 135px;
+  min-width: 0;
+  overflow: hidden;
+  padding: 0 10px;
+  font-size: 12px;
 }
 
 .result-error {
@@ -3007,6 +3058,26 @@ button {
   color: var(--muted);
 }
 
+.toast-action {
+  flex: none;
+  align-self: center;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid rgba(134, 231, 187, 0.32);
+  border-radius: 8px;
+  background: rgba(134, 231, 187, 0.09);
+  color: var(--accent);
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.toast-action:hover {
+  background: rgba(134, 231, 187, 0.16);
+  border-color: rgba(134, 231, 187, 0.46);
+  color: var(--accent-strong);
+}
+
 .toast-close {
   display: grid;
   place-items: center;
@@ -3286,6 +3357,11 @@ button {
     width: 100%;
     justify-content: space-between;
   }
+  .recent-player {
+    width: auto;
+    min-width: 0;
+    flex: 1;
+  }
   .toast-viewport {
     right: 12px;
     bottom: 76px;
@@ -3307,8 +3383,8 @@ button {
   .result-metrics {
     grid-template-columns: 1fr;
   }
-  .download-row {
-    grid-template-columns: 1fr;
+  .download-row .btn {
+    flex-basis: 100%;
   }
   .composer {
     padding: 16px;

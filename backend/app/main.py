@@ -21,7 +21,7 @@ from . import db
 from .config import APP_NAME, APP_VERSION, CORS_ORIGINS, FRONTEND_DIST
 from .routers import generations, system, voices
 from .services import audio
-from .services.engine import EngineError, engine_manager
+from .services.engine import EngineError, engine_manager, warm_runtime
 from .services.jobs import generation_runner
 
 logging.basicConfig(
@@ -40,6 +40,7 @@ async def lifespan(app: FastAPI):
     logger.info("Data folder: %s", db.DB_PATH.parent)
     if removed:
         logger.info("Cleaned up %s expired upload(s)", removed)
+    warm_runtime()
     yield
     logger.info("Shutting down")
     generation_runner.shutdown()

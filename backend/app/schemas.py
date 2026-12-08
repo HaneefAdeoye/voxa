@@ -5,6 +5,8 @@ from __future__ import annotations
 from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from .config import MAX_TEXT_CHARS
+
 
 class AnalyzeMetrics(BaseModel):
     quality_score: int
@@ -71,7 +73,7 @@ class GenerationCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     voice_id: str = Field(min_length=1, max_length=64)
-    text: str = Field(min_length=1, max_length=5000)
+    text: str = Field(min_length=1, max_length=MAX_TEXT_CHARS)
     engine: Literal["nano", "turbo"] | None = None
     speed: float = Field(1.0, ge=0.8, le=1.2)
     temperature: float = Field(0.8, ge=0.3, le=1.1)

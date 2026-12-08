@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 const FALLBACK = [
   0.18, 0.34, 0.52, 0.28, 0.66, 0.82, 0.44, 0.6, 0.36, 0.72, 0.9, 0.5, 0.32, 0.58,
@@ -15,12 +15,31 @@ interface WaveformProps {
   bars?: number;
 }
 
-export function Waveform({ values, progress = 0, onSeek, compact }: WaveformProps) {
+export function Waveform({ values, progress = 0, onSeek, compact, bars }: WaveformProps) {
   const containerRef = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(0);
   const source = values.length > 3 ? values : FALLBACK;
-  const step = Math.max(1, Math.ceil(source.length / 96));
+  const preferred = bars ?? (compact ? 48 : 96);
+  // Bars need ~4.5px each including the gap. Rendering the full count in a
+  // narrow player makes the waveform push into the time label, so cap it to
+  // the available width instead of letting it overflow.
+  const targetBars =
+    width > 0 ? Math.max(12, Math.min(preferred, Math.floor(width / 4.5))) : preferred;
+  const step = Math.max(1, Math.ceil(source.length / targetBars));
   const visible = source.filter((_, index) => index % step === 0);
   const played = Math.round(Math.min(1, Math.max(0, progress)) * visible.length);
+
+  useEffect(() => {
+    const element = containerRef.current;
+    if (!element || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver((entries) => {
+      const next = entries[0]?.contentRect.width ?? 0;
+      setWidth(next);
+    });
+    observer.observe(element);
+    setWidth(element.getBoundingClientRect().width);
+    return () => observer.disconnect();
+  }, []);
 
   const seekFromEvent = (clientX: number) => {
     if (!onSeek) return;

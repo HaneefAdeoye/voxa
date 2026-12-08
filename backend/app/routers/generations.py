@@ -13,7 +13,7 @@ from fastapi import APIRouter, HTTPException, Query, status
 from fastapi.responses import FileResponse
 
 from .. import db
-from ..config import GENERATIONS_DIR
+from ..config import GENERATIONS_DIR, MAX_GENERATION_CHUNKS
 from ..presenters import present_generation
 from ..schemas import (
     GenerationCreate,
@@ -60,10 +60,10 @@ def create_generation(payload: GenerationCreate) -> GenerationOut:
     plan = plan_script(text)
     if plan.count == 0:
         raise HTTPException(status_code=400, detail="Enter some English text to generate.")
-    if plan.count > 40:
+    if plan.count > MAX_GENERATION_CHUNKS:
         raise HTTPException(
             status_code=400,
-            detail="This script creates too many speech segments. Split it into smaller parts.",
+            detail="This script is longer than one generation can render. Split it into two or more parts.",
         )
 
     if payload.engine:
