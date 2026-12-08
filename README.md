@@ -19,7 +19,7 @@ A private, on-device voice cloning and text-to-speech studio. Clone a voice from
 
 ```powershell
 # Clone the repository
-git clone https://github.com/<your-username>/voxa.git
+git clone https://github.com/HaneefAdeoye/voxa.git
 cd voxa
 
 # One-time setup (creates .venv, installs pinned dependencies, downloads models)
