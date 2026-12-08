@@ -28,12 +28,12 @@ $GRAY = [ConsoleColor]::Gray
 $YELLOW = [ConsoleColor]::Yellow
 
 function Write-Status($msg) { Write-Host "  [$((Get-Date).ToString('HH:mm:ss'))] $msg" -ForegroundColor $CYAN }
-function Write-Success($msg) { Write-Host "  ✓ $msg" -ForegroundColor $GREEN }
-function Write-Warning($msg) { Write-Host "  ⚠ $msg" -ForegroundColor $YELLOW }
+function Write-Success($msg) { Write-Host "  [ok] $msg" -ForegroundColor $GREEN }
+function Write-Warn($msg) { Write-Host "  [!] $msg" -ForegroundColor $YELLOW }
 
 # Check .venv exists
 if (-not (Test-Path $VENV_DIR)) {
-    Write-Error "Virtual environment not found at .venv"
+    Write-Host "Virtual environment not found at .venv" -ForegroundColor $YELLOW
     Write-Host "Run .\install.ps1 first." -ForegroundColor $CYAN
     exit 1
 }
@@ -46,12 +46,32 @@ $env:HF_HUB_DISABLE_TELEMETRY = "1"
 $env:TOKENIZERS_PARALLELISM = "false"
 $env:PYTHONPATH = $PROJECT_ROOT
 
-Write-Host "`n=== Starting Voxa ===" -ForegroundColor $CYAN
+$port = if ($env:VOXA_PORT) { [int]$env:VOXA_PORT } else { 8000 }
+$url = "http://127.0.0.1:$port"
+
+Write-Host ""
+Write-Host "=== Starting Voxa ===" -ForegroundColor $CYAN
 Write-Host "Project: $PROJECT_ROOT" -ForegroundColor $GRAY
 Write-Host "Model cache: $HF_HOME" -ForegroundColor $GRAY
-Write-Host "Backend: http://127.0.0.1:8000" -ForegroundColor $GRAY
+Write-Host "Backend: $url" -ForegroundColor $GRAY
 Write-Host "Press Ctrl+C to stop" -ForegroundColor $GRAY
 Write-Host ""
+
+# Open the UI once the server is accepting connections (runs in parallel)
+$openJob = Start-Job -ScriptBlock {
+    param($target)
+    for ($i = 0; $i -lt 90; $i++) {
+        try {
+            $response = Invoke-WebRequest -Uri "$target/api/system" -UseBasicParsing -TimeoutSec 2
+            if ($response.StatusCode -eq 200) {
+                Start-Process $target
+                return
+            }
+        } catch {
+            Start-Sleep -Milliseconds 1000
+        }
+    }
+} -ArgumentList $url
 
 # Start backend (blocking)
 Write-Status "Starting FastAPI backend..."
@@ -59,6 +79,10 @@ try {
     & $venvPython backend/run.py
 }
 catch {
-    Write-Error "Backend failed to start: $_"
+    Write-Host "Backend failed to start: $_" -ForegroundColor $YELLOW
     exit 1
+}
+finally {
+    Stop-Job $openJob -ErrorAction SilentlyContinue
+    Remove-Job $openJob -Force -ErrorAction SilentlyContinue
 }

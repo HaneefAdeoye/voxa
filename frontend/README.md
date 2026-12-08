@@ -1,32 +1,47 @@
-# React + TypeScript + Vite
+# Voxa Frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+React 19 + TypeScript + Vite single-page app for the Voxa voice studio.
 
-Currently, two official plugins are available:
+See the [root README](../README.md) for the full project overview and setup instructions.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Development
 
-## React Compiler
+The backend must be running on `http://127.0.0.1:8000`:
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```powershell
+# from the repository root, in a separate terminal
+.\.venv\Scripts\python.exe backend\run.py
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+Then start the Vite dev server:
+
+```powershell
+npm install
+npm run dev
+```
+
+Vite serves the app at `http://127.0.0.1:5173` and proxies API requests to the backend.
+
+## Production build
+
+```powershell
+npm run build
+```
+
+The bundle is written to `dist/` and is served automatically by the FastAPI backend at `http://127.0.0.1:8000`.
+
+## Structure
+
+- `src/pages/` - Home, Voice Library, Studio, History, Settings
+- `src/components/` - audio player, waveform, dialogs, toasts, icons
+- `src/api.ts` - typed API client
+- `src/styles.css` - dark theme design system
+
+## Scripts
+
+| Command | Purpose |
+|---------|---------|
+| `npm run dev` | Start the Vite dev server with HMR |
+| `npm run build` | Type-check and build the production bundle |
+| `npm run preview` | Preview the production build locally |
+| `npm run lint` | Run Oxlint |
