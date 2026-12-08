@@ -4,7 +4,7 @@
 
 .DESCRIPTION
     This script sets up the complete Voxa environment on Windows:
-    1. Checks prerequisites (Python 3.13, Node.js 20+, FFmpeg)
+    1. Checks prerequisites (Python 3.13, Node.js 22.12+/20.19+, FFmpeg)
     2. Creates a Python virtual environment at .venv
     3. Installs exact pinned dependencies from requirements-lock.txt (torch CPU build)
     4. Downloads Chatterbox Nano and Turbo models to %LOCALAPPDATA%\Voxa\models\hf
@@ -63,17 +63,20 @@ if ($pythonVersion -notmatch '3\.13') {
     Write-Success "Python: $pythonVersion"
 }
 
-# Node.js 20+ check
+# Node.js 20.19+ / 22.12+ check (Vite 8 requirement)
 Write-Status "Checking Node.js..."
 $nodeCmd = Get-Command node -ErrorAction SilentlyContinue
 if (-not $nodeCmd) {
-    Write-Fail "Node.js not found in PATH. Install Node.js 20+ from https://nodejs.org/"
+    Write-Fail "Node.js not found in PATH. Install Node.js 22.12+ (or 20.19+) from https://nodejs.org/"
     exit 1
 }
 $nodeVersion = & $nodeCmd.Source --version
-$nodeMajor = [int]($nodeVersion.TrimStart('v').Split('.')[0])
-if ($nodeMajor -lt 20) {
-    Write-Fail "Node.js $nodeVersion found, but 20+ is required."
+$nodeParts = $nodeVersion.TrimStart('v').Split('.')
+$nodeMajor = [int]$nodeParts[0]
+$nodeMinor = [int]$nodeParts[1]
+$nodeOk = ($nodeMajor -eq 20 -and $nodeMinor -ge 19) -or ($nodeMajor -ge 22 -and ($nodeMajor -gt 22 -or $nodeMinor -ge 12))
+if (-not $nodeOk) {
+    Write-Fail "Node.js $nodeVersion found, but 22.12+ (or 20.19+) is required."
     exit 1
 }
 Write-Success "Node.js: $nodeVersion"

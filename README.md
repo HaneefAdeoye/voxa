@@ -38,7 +38,7 @@ cd voxa
 
 - Windows 10/11 (64-bit)
 - Python 3.13 (64-bit) — [python.org](https://www.python.org/downloads/)
-- Node.js 20+ — [nodejs.org](https://nodejs.org/)
+- Node.js 22.12+ (or 20.19+) — [nodejs.org](https://nodejs.org/)
 - FFmpeg — `winget install Gyan.FFmpeg` (or [ffmpeg.org](https://ffmpeg.org/download.html))
 - ~5 GB free disk space for model cache (first run only)
 
