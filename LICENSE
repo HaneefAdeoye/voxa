@@ -19,30 +19,3 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
----
-
-Third-party licenses:
-
-Chatterbox TTS (Resemble AI) - MIT License
-https://github.com/resemble-ai/chatterbox
-
-Perth Watermarking (Resemble AI) - MIT License
-https://github.com/resemble-ai/perth
-
-PyTorch - BSD-3 License
-https://pytorch.org/
-
-Hugging Face Transformers - Apache-2.0 License
-https://github.com/huggingface/transformers
-
-FastAPI - MIT License
-https://github.com/tiangolo/fastapi
-
-React - MIT License
-https://github.com/facebook/react
-
-Vite - MIT License
-https://github.com/vitejs/vite
-
-All other dependencies retain their original licenses.

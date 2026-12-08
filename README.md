@@ -129,7 +129,7 @@ The model is English-only. Validation is conservative:
 
 Voxa is released under the MIT License. See [LICENSE](LICENSE).
 
-The Chatterbox models are MIT-licensed by Resemble AI. Perth watermarking is MIT-licensed by Resemble AI.
+Third-party components and their licenses are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). The Chatterbox models and Perth watermarking are MIT-licensed by Resemble AI.
 
 ## Acknowledgements
 
