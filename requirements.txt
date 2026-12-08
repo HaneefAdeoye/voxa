@@ -1,0 +1,31 @@
+# Voxa runtime dependencies — exact versions verified on this machine.
+# Python 3.13 (64-bit). Torch must be the CPU build:
+#   pip install torch==2.15.0 torchaudio==2.11.1 --index-url https://download.pytorch.org/whl/cpu
+# Chatterbox itself is installed from a pinned commit (see install.ps1):
+#   pip install --no-deps https://github.com/resemble-ai/chatterbox/archive/ab55923c27757c90cfcc407baa57dc25a7d25217.zip
+
+torch==2.15.0
+torchaudio==2.11.1
+transformers==5.23.0
+numpy==2.5.5
+librosa==0.11.0
+s3tokenizer==0.3.0
+resemble-perth==1.0.1
+conformer==0.3.2
+diffusers==0.29.0
+safetensors==0.8.0
+omegaconf==2.3.1
+pykakasi==2.3.0
+pyloudnorm==0.2.0
+setuptools==80.9.0
+
+fastapi==0.162.0
+uvicorn==0.23.2
+python-multipart==0.0.33
+pydantic==2.14.2
+psutil==7.2.2
+langdetect==1.0.9
+soundfile==0.14.0
+
+pytest==9.2.0
+httpx==0.28.1

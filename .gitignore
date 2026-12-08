@@ -1,0 +1,96 @@
+# Voxa - Voice Cloning TTS Studio
+# ================================
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+.venv/
+venv/
+env/
+ENV/
+*.egg-info/
+dist/
+build/
+pip-wheel-metadata/
+
+# Virtual environment (explicit)
+.venv/
+
+# Node.js / Frontend
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+*.local
+.vite/
+dist/
+build/
+*.tsbuildinfo
+
+# IDE / Editors
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# Voxa Data (local user data - never commit)
+data/
+benchmarks/
+*.db
+*.db-journal
+*.sqlite
+*.sqlite-journal
+voices/
+generations/
+models/
+tmp/
+*.log
+
+# OS / System
+Desktop.ini
+ehthumbs.db
+*.lnk
+
+# Test outputs
+.coverage
+htmlcov/
+.benchmarks/
+*.prof
+
+# Environment files (if any)
+.env
+.env.local
+.env.*.local
+
+# Build artifacts
+*.exe
+*.dll
+*.pdb
+
+# Temporary files
+*.tmp
+*.temp
+*.bak
+*.orig
+
+# Logs
+logs/
+*.log
+
+# OS-specific
+*.DS_Store
+.AppleDouble
+.LSOverride
+._*
+.Spotlight-V100
+.Trashes
