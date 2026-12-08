@@ -63,9 +63,9 @@ export function estimateSpeechSeconds(words: number): number {
 }
 
 /**
- * Measured on this 4-core CPU: Nano produces ~0.27s of audio per second of
- * processing, Turbo ~0.11s. A cold run additionally loads the model (~85s)
- * and conditions the voice (~35s); both are cached afterwards.
+ * Measured on this 4-core CPU: Nano produces ~0.27s and Turbo ~0.12s of audio
+ * per second of processing. A cold run also loads the model (~60s Nano,
+ * ~2min Turbo) and conditions the voice (~45s Nano, ~20s Turbo) once.
  */
 export function estimateGenerationSeconds(
   words: number,
@@ -74,10 +74,10 @@ export function estimateGenerationSeconds(
   voiceCached = true,
 ): { low: number; high: number } {
   const speech = estimateSpeechSeconds(words);
-  const speed = engine === "turbo" ? 0.11 : 0.27;
+  const speed = engine === "turbo" ? 0.12 : 0.27;
   const base = speech / speed;
-  const load = modelReady ? 0 : 85;
-  const prepare = modelReady && voiceCached ? 0 : 35;
+  const load = modelReady ? 0 : engine === "turbo" ? 120 : 60;
+  const prepare = modelReady && voiceCached ? 0 : engine === "turbo" ? 20 : 45;
   const overhead = load + prepare;
   return { low: base * 0.9 + overhead, high: base * 1.45 + overhead + 12 };
 }

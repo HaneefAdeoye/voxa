@@ -2,6 +2,11 @@
 
 A private, on-device voice cloning and text-to-speech studio. Clone a voice from a short recording and render English speech without any cloud service.
 
+[![License: MIT](https://img.shields.io/badge/license-MIT-86e7bb.svg)](LICENSE)
+[![Python 3.13](https://img.shields.io/badge/python-3.13-3776AB.svg)](https://www.python.org/)
+[![Platform: Windows](https://img.shields.io/badge/platform-Windows-0078D6.svg)](#requirements)
+[![No cloud](https://img.shields.io/badge/cloud-none-86e7bb.svg)](#features)
+
 ![Voxa Studio](docs/images/studio.png)
 
 ## Features
@@ -55,7 +60,7 @@ cd voxa
 
 1. **Add a voice** — Go to *Voice Library* → *Add a voice*. Upload 10–20 seconds of clean, single-speaker audio (WAV, MP3, M4A, FLAC, OGG). Confirm consent. Voxa trims silence, checks noise, and saves the voice.
 2. **Write a script** — Open *The Studio*. Select a voice. Type or paste English text (up to 5,000 characters). Punctuation shapes pacing; paragraph breaks add longer pauses.
-3. **Generate** — Press *Generate speech* (or `Ctrl+Enter`). The model loads on first use (~85 s cold, ~35 s for voice conditioning). Subsequent generations are warm (~0.27× realtime for Nano).
+3. **Generate** — Press *Generate speech* (or `Ctrl+Enter`). The model loads on first use (~40–70 s cold; ~45 s to condition a new voice — both cached afterwards). Subsequent generations run at ~0.2–0.28× realtime for Nano.
 4. **Listen & download** — Play the result in-browser. Download WAV or 160 kbps MP3. Every generation is saved to *History* automatically.
 
 ## Screenshots
@@ -88,10 +93,10 @@ All data lives under the data folder:
 
 ## Measured Performance (i5-8265U, 4C/8T, 7.8 GB RAM, no GPU)
 
-| Engine | Parameters | Cold Load | Voice Conditioning | Warm Generation (realtime factor) |
-|--------|------------|-----------|-------------------|-----------------------------------|
-| Nano   | 110M       | ~85 s     | ~35 s (cached voice skipped) | ~0.27× (9 s audio in 33 s) |
-| Turbo  | 350M       | ~120 s    | ~50 s             | ~0.11× |
+| Engine | Parameters | Cold Load | Voice Conditioning | Warm Generation (audio per wall second) |
+|--------|------------|-----------|-------------------|----------------------------------------|
+| Nano   | 110M       | ~40–70 s  | ~45 s (cached voice skipped) | ~0.20–0.28× (9 s audio in 33–47 s) |
+| Turbo  | 350M       | ~1–2 min  | ~20 s             | ~0.12× (15 s audio in 126 s) |
 
 - MP3 export: 160 kbps (24 kHz mono LAME ceiling)
 - Reference audio: 5 s minimum, 20 s used (first 20 s of upload)
